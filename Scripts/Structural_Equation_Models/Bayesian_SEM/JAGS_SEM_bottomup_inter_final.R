@@ -188,7 +188,7 @@ cat(file = './Outputs/SEM/JAGS_out/JAGS_SEM_bottomup_inter_final.txt', "
       indirect.elk.bear.wolf.v1 <- beta.elk[6] * beta.bear[3]       # effect of elk.tmin2 on bear.tmin1 --> effect of bear.tmin1 on wolf.t
       indirect.wtd.bear.wolf.v1 <- beta.wtd[4] * beta.bear[3]       # effect of wtd.tmin1 on bear.tmin1 --> effect of bear.tmin1 on wolf.t    (note the contemporaneous relationship)
       indirect.elk.bear.wolf.v2 <- beta.elk[6] * beta.bear[4]       # effect of elk.tmin1 on bear.t --> effect of bear.t on wolf.t            (bear and wolves are contemporaneous)
-      indirect.wtd.bear.wolf.v2 <- beta.wtd[4] * beta.bear[4]       # effect of wtd.t on bear.t --> effect of bear.t on wolf.t                (fully same-year chain)
+      indirect.wtd.bear.wolf.v2 <- beta.wtd[4] * beta.bear[4]       # effect of wtd.tmin1 on bear.t --> effect of bear.t on wolf.t                (fully same-year chain)
       indirect.elk.bear.coy <- beta.elk[6] * beta.bear[5]           # effect of elk.tmin2 on bear.tmin1 --> effect of bear.tmin1 on coy.t
       indirect.wtd.bear.coy <- beta.wtd[4] * beta.bear[5]           # effect of wtd.tmin1 on bear.tmin1 --> effect of bear.tmin1 on coy.t     (note the contemporaneous relationship)
  
