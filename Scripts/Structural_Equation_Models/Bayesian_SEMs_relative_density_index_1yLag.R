@@ -353,10 +353,11 @@
               "indirect.elk.bear.coy", "indirect.wtd.bear.coy", "indirect.wolf.bear.lion",
               "indirect.wolf.bear.wolf.v1", "indirect.wolf.bear.wolf.v2", "indirect.wolf.bear.coy",
               "indirect.bear.wolf.bear.v1", "indirect.bear.wolf.bear.v2", "indirect.bear.wolf.coy.v1",  
-              "indirect.bear.wolf.coy.v2", "indirect.elk.wolf.self", "indirect.moose.wolf.self",
-              "indirect.elk.bear.self", "indirect.wtd.bear.self", "indirect.wtd.coy.self",
-              "indirect.bear.wolf.self", "indirect.wolf.bear.self", "indirect.wolf.coy.self",  
-              "indirect.bear.coy.self", 
+              "indirect.bear.wolf.coy.v2", "indirect.elk.wolf.self.v1", "indirect.elk.wolf.self.v2",
+              "indirect.moose.wolf.self.v1", "indirect.moose.wolf.self.v2", "indirect.elk.bear.self",
+              "indirect.wtd.bear.self", "indirect.wtd.coy.self.v1", "indirect.wtd.coy.self.v2", 
+              "indirect.bear.wolf.self.v1", "indirect.bear.wolf.self.v2", "indirect.wolf.bear.self", 
+              "indirect.wolf.coy.self", "indirect.bear.coy.self", 
               "sum.bear.wolf", "sum.elk.lion", "sum.elk.wolf", "sum.moose.wolf", "sum.wtd.lion", "sum.wtd.coy",
               "total.bear.wolf", "total.bear.coy", "total.elk.lion", "total.elk.wolf", "total.elk.bear",
               "total.moose.wolf", "total.wtd.lion", "total.wtd.wolf", "total.wtd.bear", "total.wtd.coy",
@@ -746,7 +747,7 @@
   load("./Outputs/SEM/JAGS_out/SEM_topdown_exploitation_final_2026-11-14.RData") #2026-09-13 #2026-10-05
   load("./Outputs/SEM/JAGS_out/SEM_topdown_inter_final_2026-11-11.RData") #2026-10-05
   load("./Outputs/SEM/JAGS_out/SEM_bottomup_exploitation_final_2026-10-06.RData") # 2026-10-05
-  load("./Outputs/SEM/JAGS_out/SEM_bottomup_inter_final_2026-11-14.RData") #2026-10-05
+  load("./Outputs/SEM/JAGS_out/SEM_bottomup_inter_final_2026-11-15.RData") #2026-10-05
   
   grab_coefs <- function(mod_out) {
     coef_mean <- mod_out$mean 
@@ -983,25 +984,99 @@
       rownames_to_column(., "params") %>%
       mutate(V4 = ifelse(V4 == 1, TRUE, FALSE))
     names(param.df) <- c("params", "mean", "ll", "ul", "overlap")
+    param.df <- param.df %>%
+      mutate(mean = round(mean, 2),
+             ll = round(ll, 2),
+             ul = round(ul, 2))
     
     return(param.df)
   }
 
-  
   #'  Call function and convert to a single table per model
   topdown_exploit_derived_coefs <- lapply(topdown_exploit_derived_list, derived_coef_tbl) %>%
-    bind_rows()
+    bind_rows() %>% mutate(Model = "Top-down Exploitative")
   #'  Gotta split is up for topdown inter model b/c no sum effects [[3]] screws this up
   topdown_inter_indirect_coefs <- derived_coef_tbl(topdown_inter_derived_list[[1]])
   topdown_inter_total_coefs <- derived_coef_tbl(topdown_inter_derived_list[[2]])
-  topdown_inter_derived_coefs <- bind_rows(topdown_inter_indirect_coefs, topdown_inter_total_coefs)
+  topdown_inter_derived_coefs <- bind_rows(topdown_inter_indirect_coefs, topdown_inter_total_coefs) %>%
+    mutate(Model = "Top-down, Interference")
   bottomup_exploit_derived_coefs <- lapply(bottomup_exploit_derived_list, derived_coef_tbl) %>%
-    bind_rows()
+    bind_rows() %>% mutate(Model = "Bottom-up Exploitative")
   bottomup_inter_derived_coefs <- lapply(bottomup_inter_derived_list, derived_coef_tbl) %>%
-    bind_rows()
+    bind_rows() %>% mutate(Model = "Bottom-up Interference")
+  
+  #'  List of terms to rename
+  rename_interactions <- c("bear" = "Bear", "coy" = "Coyote", "lion" = "Lion", "wolf" = "Wolf",
+                           "elk" = "Elk", "moose" = "Moose", "wtd" = "Deer")
+  
+  #'  Create table with all indirect, total, and sum effects
+  SEM_final_derived_coefs_tbl <- bind_rows(bottomup_exploit_derived_coefs, bottomup_inter_derived_coefs, 
+                                           topdown_inter_derived_coefs, topdown_exploit_derived_coefs) %>%
+    #'  Create columns with type of effect and species involved in the interaction
+    separate(params, c("Derived_param", "Interaction"), "\\.", extra = "merge") %>%
+    mutate(`95% CRI` = paste0(" ", ll, ", ", ul),
+           #'  Capitalize first letter of derived parameter
+           Derived_param = str_to_sentence(Derived_param),
+           #'  Capitalize first letter of each word in interaction column
+           params = reduce(names(rename_interactions), 
+                           function(acc, pattern) str_replace_all(acc, pattern, rename_interactions[pattern]), 
+                           .init = Interaction),
+           Interactions = params) %>%
+    #'  Split up Interactions column into different stages of interaction
+    #'  IGNORE WARNING - total and sum effects don't have 3rd species to fill Response column
+    separate(Interactions, c("Endogenous predictor", "Mediator", "Response"), "\\.", extra = "merge") %>%
+    #'  Reorganize and rename df
+    transmute(Model = Model,
+              `Effect type` = Derived_param,
+              `Endogenous predictor` = `Endogenous predictor`, 
+              Mediator = Mediator, 
+              Response = Response,
+              Mean = mean,
+              `95% CRI` = `95% CRI`,
+              overlap = overlap)
+    
+  write_csv(SEM_final_derived_coefs_tbl, paste0("./Outputs/SEM/Tables_for_publication/SEM_derived_coefficients_table_", Sys.Date(), ".csv"))
+  
+  #####  Probability of parameter being different from 0  #####
+  #'  ----------------------------------------------------
+  #'  Function to grab the posterior draws of a specific parameter and quantify 
+  #'  the probability the parameter is different from zero.
+  probably_not_zero <- function(sims, param_name, param_nmbr, spp) {
+    #'  Grab named list of simulations for specific parameter (sims = mod$sims.list)
+    param <- sims[[param_name]]
+    #'  Grab specific column that matches indexing of parameter of interest
+    draws <- param[, param_nmbr]
+    
+    #'  Probability posterior is positive
+    probably_positive <- mean(draws > 0)
+    #'  Probability posterior is negative
+    probably_negative <- mean(draws < 0)
+    #'  Find the maximum probability --> probability of direction
+    probably_not_0 <- max(probably_positive, probably_negative)
+    
+    #'  Combine posterior, 95%CRI, and probabilities it's not zero
+    out <- data.frame(species = spp, 
+                      param = param_name,
+                      post_mean = mean(draws),
+                      lcl = quantile(draws, 0.025), 
+                      ucl = quantile(draws, 0.975),
+                      probably_positive = probably_positive,
+                      probably_negative = probably_negative,
+                      probably_not_0 = probably_not_0)
+    return(out)
+  }
+  forest_elk <- probably_not_zero(sims = SEM_bottomup_final$sims.list, param_name = "beta.forest", param_nmbr = 1, spp = "Elk")
+  forest_moose <- probably_not_zero(sims = SEM_bottomup_final$sims.list, param_name = "beta.forest", param_nmbr = 2, spp = "Moose")
+  forest_deer <- probably_not_zero(sims = SEM_bottomup_final$sims.list, param_name = "beta.forest", param_nmbr = 3, spp = "Deer")
+  forest_bear <- probably_not_zero(sims = SEM_bottomup_final$sims.list, param_name = "beta.forest", param_nmbr = 4, spp = "Bear")
+  deer_AR1 <- probably_not_zero(sims = SEM_bottomup_final$sims.list, param_name = "beta.wtd", param_nmbr = 1, spp = "Deer")
+  
+  prob_not_zero <- bind_rows(forest_elk, forest_moose, forest_deer, forest_bear, deer_AR1) 
+  row.names(prob_not_zero) <- NULL 
+  
+  write.csv(prob_not_zero, paste0("./Outputs/SEM/Tables_for_publication/probably_not_zero_", Sys.Date(), ".csv"))
   
   
-  ############################ FIGURE OUT HOW TO RENAME THESE WITHOUT A LOT OF PAIN
   
   
   
