@@ -162,14 +162,14 @@
           mu.coy[i,y] <- beta.int[4] + beta.coy[1] * coy.latent[i,y-1] + beta.wolf[4] * wolf.latent[i,y-1] + beta.lion[2] * lion.latent[i,y-1]
 
           elk.latent[i,y] ~ dnorm(mu.elk[i,y], tau.spp[5])
-          mu.elk[i,y] <- beta.int[5] + beta.elk[1] * elk.latent[i,y-1] + beta.wolf[5] * wolf.latent[i,y-1] + beta.lion[3] * lion.latent[i,y-1]  
+          mu.elk[i,y] <- beta.int[5] + beta.elk[1] * elk.latent[i,y-1] + beta.wolf[5] * wolf.latent[i,y-1] + beta.lion[3] * lion.latent[i,y-1] + beta.harvest[4] * elkHarv[i,y-1] 
           #  Removed bear - assuming wolves and lions are primary predators, bears are incidental and only affect neonates
 
           moose.latent[i,y] ~ dnorm(mu.moose[i,y], tau.spp[6])
           mu.moose[i,y] <- beta.int[6] + beta.moose[1] * moose.latent[i,y-1] + beta.wolf[6] * wolf.latent[i,y-1] 
 
           wtd.latent[i,y] ~ dnorm(mu.wtd[i,y], tau.spp[7])
-          mu.wtd[i,y] <- beta.int[7] + beta.wtd[1] * wtd.latent[i,y-1] + beta.lion[4] * lion.latent[i,y-1] 
+          mu.wtd[i,y] <- beta.int[7] + beta.wtd[1] * wtd.latent[i,y-1] + beta.lion[4] * lion.latent[i,y-1] + beta.harvest[5] * deerHarv[i,y-1]
           #  Removed wolf, bear, and coy - assuming lions are primary predator, all others or incidental
       
         }
