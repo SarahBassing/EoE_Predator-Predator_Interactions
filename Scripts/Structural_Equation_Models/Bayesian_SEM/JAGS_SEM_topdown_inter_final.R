@@ -121,15 +121,6 @@
           moose.tau_hat[i,y] <- 1 / pow(moose.sigma_hat[i,y], 2)
           wtd.tau_hat[i,y]   <- 1 / pow(wtd.sigma_hat[i,y], 2)
           
-          #' #'  Save Log-likelihood for LOO -- observation layer only
-          #' loglik.lion[i,y]  <- logdensity.norm(lion.hat[i,y],  lion.latent[i,y],  lion.tau_hat[i,y])
-          #' loglik.wolf[i,y]  <- logdensity.norm(wolf.hat[i,y],  wolf.latent[i,y],  wolf.tau_hat[i,y])
-          #' loglik.bear[i,y]  <- logdensity.norm(bear.hat[i,y],  bear.latent[i,y],  bear.tau_hat[i,y])
-          #' loglik.coy[i,y]   <- logdensity.norm(coy.hat[i,y],   coy.latent[i,y],   coy.tau_hat[i,y])
-          #' loglik.elk[i,y]   <- logdensity.norm(elk.hat[i,y],   elk.latent[i,y],   elk.tau_hat[i,y])
-          #' loglik.moose[i,y] <- logdensity.norm(moose.hat[i,y], moose.latent[i,y], moose.tau_hat[i,y])
-          #' loglik.wtd[i,y]   <- logdensity.norm(wtd.hat[i,y],   wtd.latent[i,y],   wtd.tau_hat[i,y])
-          
         }
       }
       
@@ -156,10 +147,10 @@
         for(y in 2:nYear) {
 
           lion.latent[i,y] ~ dnorm(mu.lion[i,y], tau.spp[1])
-          mu.lion[i,y] <- beta.int[1] + beta.harvest[1] * lionHarv[i,y-1] + beta.wolf[2] * wolf.latent[i,y-1] 
+          mu.lion[i,y] <- beta.int[1] + beta.harvest[1] * lionHarv[i,y-1] + beta.wolf[2] * wolf.latent[i,y-1] + beta.bear[2] * bear.latent[i,y-1] #bear added post elk/deer harvest update
              
           wolf.latent[i,y] ~ dnorm(mu.wolf[i,y], tau.spp[2])
-          mu.wolf[i,y] <- beta.int[2] + beta.wolf[1] * wolf.latent[i,y-1] + beta.harvest[2] * wolfHarv[i,y-1] + beta.bear[2] * bear.latent[i,y]
+          mu.wolf[i,y] <- beta.int[2] + beta.wolf[1] * wolf.latent[i,y-1] + beta.harvest[2] * wolfHarv[i,y-1] + beta.bear[3] * bear.latent[i,y]
 
           bear.latent[i,y] ~ dnorm(mu.bear[i,y], tau.spp[3])
           mu.bear[i,y] <- beta.int[3] + beta.bear[1] * bear.latent[i,y-1] + beta.harvest[3] * bearHarv[i,y-1] + beta.wolf[3] * wolf.latent[i,y-1] 
@@ -168,13 +159,13 @@
           mu.coy[i,y] <- beta.int[4] + beta.coy[1] * coy.latent[i,y-1] + beta.wolf[4] * wolf.latent[i,y-1] + beta.lion[1] * lion.latent[i,y-1]
 
           elk.latent[i,y] ~ dnorm(mu.elk[i,y], tau.spp[5])
-          mu.elk[i,y] <- beta.int[5] + beta.elk[1] * elk.latent[i,y-1] + beta.wolf[5] * wolf.latent[i,y-1] + beta.lion[2] * lion.latent[i,y-1] #+ beta.harvest[4] * elkHarv[i,y-1] 
+          mu.elk[i,y] <- beta.int[5] + beta.elk[1] * elk.latent[i,y-1] + beta.wolf[5] * wolf.latent[i,y-1] + beta.lion[2] * lion.latent[i,y-1] + beta.bear[4] * bear.latent[i,y-1] + beta.harvest[4] * elkHarv[i,y-1] #bear added post elk/deer harvest update 
           
           moose.latent[i,y] ~ dnorm(mu.moose[i,y], tau.spp[6])
           mu.moose[i,y] <- beta.int[6] + beta.moose[1] * moose.latent[i,y-1] + beta.wolf[6] * wolf.latent[i,y-1] 
 
           wtd.latent[i,y] ~ dnorm(mu.wtd[i,y], tau.spp[7])
-          mu.wtd[i,y] <- beta.int[7] + beta.wtd[1] * wtd.latent[i,y-1] + beta.lion[3] * lion.latent[i,y-1] + beta.coy[2] * coy.latent[i,y-1] + beta.bear[3] * bear.latent[i,y-1] # + beta.harvest[5] * deerHarv[i,y-1]
+          mu.wtd[i,y] <- beta.int[7] + beta.wtd[1] * wtd.latent[i,y-1] + beta.lion[3] * lion.latent[i,y-1] + beta.coy[2] * coy.latent[i,y-1] + beta.bear[5] * bear.latent[i,y-1] + beta.harvest[5] * deerHarv[i,y-1]
       
         }
       }
@@ -187,36 +178,71 @@
       indirect.wolf.lion.elk <- beta.wolf[2] * beta.lion[2]      # effect of wolf.tmin2 on lion.tmin1 --> effect of lion.tmin1 on elk.t
       indirect.wolf.lion.wtd <- beta.wolf[2] * beta.lion[3]      # effect of wolf.tmin2 on lion.tmin1 --> effect of lion.tmin1 on wtd.t
       indirect.wolf.lion.coy <- beta.wolf[2] * beta.lion[1]      # effect of wolf.tmin2 on lion.tmin1 --> effect of lion.tmin1 on coy.t
-      
+      indirect.bear.lion.elk <- beta.bear[2] * beta.lion[2]      # effect of bear.tmin2 on lion.tmin1 --> effect of lion.tmin1 on elk.t (NEW)
+      indirect.bear.lion.wtd <- beta.bear[2] * beta.lion[3]      # effect of bear.tmin2 on lion.tmin1 --> effect of lion.tmin1 on wtd.t (NEW)
+      indirect.bear.lion.coy <- beta.bear[2] * beta.lion[1]      # effect of bear.tmin2 on lion.tmin1 --> effect of lion.tmin1 on coy.t (NEW)
+
+      #'  Via wolf.........................................
+      indirect.bear.wolf.elk <- beta.bear[3] * beta.wolf[5]      # effect of bear.tmin1 on wolf.tmin1 --> effect of wolf.tmin1 on elk.t (NEW) (note the contemporaneous relationship)
+      indirect.bear.wolf.moose <- beta.bear[3] * beta.wolf[6]    # effect of bear.tmin1 on wolf.tmin1 --> effect of wolf.tmin1 on moose.t (NEW) (note the contemporaneous relationship)
+
       #'  Via black bear...................................
-      indirect.wolf.bear.wtd <- beta.wolf[3] * beta.bear[3]      # effect of wolf.tmin2 on bear.tmin1 --> effect of bear.tmin1 on wtd.t
+      indirect.wolf.bear.wtd <- beta.wolf[3] * beta.bear[5]      # effect of wolf.tmin2 on bear.tmin1 --> effect of bear.tmin1 on wtd.t
+      indirect.wolf.bear.elk <- beta.wolf[3] * beta.bear[4]      # effect of wolf.tmin2 on bear.tmin1 --> effect of bear.tmin1 on elk.t (NEW)
       
       #'  Via coyote.......................................
       indirect.wolf.coy.wtd <- beta.wolf[4] * beta.coy[2]        # effect of wolf.tmin2 on coy.tmin1 --> effect of coy.tmin1 on wtd.t
       indirect.lion.coy.wtd <- beta.lion[1] * beta.coy[2]        # effect of lion.tmin2 on coy.tmin1 --> effect of coy.tmin1 on wtd.t
-      
-      #'  Contemporaneous self-effect via bear
-      indirect.wolf.bear.wolf <- beta.wolf[3] * beta.bear[2]     # effect of wolf.tmin1 on bear.t --> effect of bear.t on wolf.t (wolf affecting itself via effect on bears)
-      indirect.bear.wolf.bear <- beta.bear[2] * beta.wolf[3]     # effect of bear.tmin1 on wolf.tmin1 --> effect of wolf.tmin1 on bear.t (bear affecting itself vai effect on wolves)
 
-      #'  Interference interactions across predators where predator.A.tmin1 --> predator.B.tmin1 --> predator.C.t 
-      indirect.bear.wolf.lion <- beta.bear[2] * beta.wolf[2]     # effect of bear.tmin1 on wolf.tmin1 --> effect of wolf.tmin1 on lion.t (note the contemporaneous relationship)
-      indirect.bear.wolf.coy <- beta.bear[2] * beta.wolf[4]      # effect of bear.tmin1 on wolf.tmin1 --> effect of wolf.tmin1 on coy.t  (note the contemporaneous relationship)
-            
-      #'  2-yr lag effect on same species where predator effect on predaotr or prey is extended via their AR1 term 
+      #'  Contemporaneous self-effect via bear
+      indirect.wolf.bear.wolf <- beta.wolf[3] * beta.bear[3]     # effect of wolf.tmin1 on bear.t --> effect of bear.t on wolf.t (wolf affecting itself via effect on bears)
+      # indirect.bear.wolf.bear <- beta.bear[3] * beta.wolf[3]     # effect of bear.tmin1 on wolf.tmin1 --> effect of wolf.tmin1 on bear.t (bear affecting itself vai effect on wolves)
+
+      #'  Interference interactions across predators where predator.A.tmin1 --> predator.B.tmin1 --> predator.C.t
+      indirect.wolf.bear.lion <- beta.wolf[3] * beta.bear[2]     # effect of wolf.tmin2 on bear.tmin1 --> effect of bear.tmin1 on lion.t (NEW)
+      indirect.bear.wolf.lion <- beta.bear[3] * beta.wolf[2]     # effect of bear.tmin1 on wolf.tmin1 --> effect of wolf.tmin1 on lion.t (note the contemporaneous relationship)
+      indirect.bear.wolf.coy <- beta.bear[3] * beta.wolf[4]      # effect of bear.tmin1 on wolf.tmin1 --> effect of wolf.tmin1 on coy.t  (note the contemporaneous relationship)
+
+      #'  2-yr lag effect on same species where predator effect on predator or prey is extended via their AR1 term
       #'  Via predator.A.tmin1 --> predator.B.tmin1 --> predator.B.t............
-      indirect.wolf.bear.self <- beta.wolf[3] * beta.bear[1]     # effect of wolf.tmin2 on bear.tmin1 --> effect of bear.tmin1 on bear.t  
+      indirect.wolf.bear.self <- beta.wolf[3] * beta.bear[1]     # effect of wolf.tmin2 on bear.tmin1 --> effect of bear.tmin1 on bear.t
       indirect.wolf.coy.self <- beta.wolf[4] * beta.coy[1]       # effect of wolf.tmin2 on coy.tmin1 --> effect of coy.tmin1 on coy.t
       indirect.lion.coy.self <- beta.lion[1] * beta.coy[1]       # effect of lion.tmin2 on coy.tmin1 --> effect of coy.tmin1 on coy.t
-      indirect.bear.wolf.self <- beta.bear[2] * beta.wolf[1]     # effect of bear.tmin1 on wolf.tmin1 --> effect of wolf.tmin1 on wolf.t (note the contemporaneous relationship)
-      
+      indirect.bear.wolf.self <- beta.bear[3] * beta.wolf[1]     # effect of bear.tmin1 on wolf.tmin1 --> effect of wolf.tmin1 on wolf.t (note the contemporaneous relationship)
+
       #'  Via predator.A.tmin1 --> prey.tmin1 --> prey.t........................
       indirect.wolf.elk.self <- beta.wolf[5] * beta.elk[1]       # effect of wolf.tmin2 on elk.tmin1 --> effect of elk.tmin1 on elk.t
       indirect.lion.elk.self <- beta.lion[2] * beta.elk[1]       # effect of lion.tmin2 on elk.tmin1 --> effect of elk.tmin1 on elk.t
+      indirect.bear.elk.self <- beta.bear[4] * beta.elk[1]       # effect of bear.tmin2 on elk.tmin1 --> effect of elk.tmin1 on elk.t (NEW)
       indirect.wolf.moose.self <- beta.wolf[6] * beta.moose[1]   # effect of wolf.tmin2 on moose.tmin1 --> effect of moose.tmin1 on moose.t
       indirect.lion.wtd.self <- beta.lion[3] * beta.wtd[1]       # effect of lion.tmin2 on wtd.tmin1 --> effect of wtd.tmin1 on wtd.t
       indirect.coy.wtd.self <- beta.coy[2] * beta.wtd[1]         # effect of coy.tmin2 on wtd.tmin1 --> effect of wtd.tmin1 on wtd.t
-      indirect.bear.wtd.self <- beta.bear[3] * beta.wtd[1]       # effect of bear.tmin2 on wtd.tmin1 --> effect of wtd.tmin1 on wtd.t
+      indirect.bear.wtd.self <- beta.bear[5] * beta.wtd[1]       # effect of bear.tmin2 on wtd.tmin1 --> effect of wtd.tmin1 on wtd.t
+
+
+      #'  Derived parameters: Sum Effects
+      #'  -------------------------------
+      #'  None. No pair has both a lagged and a same-year direct path
+
+      #'  Derived parameters: Total Effects
+      #'  ---------------------------------
+      #'  Total effect of spp.A.tmin1 --> spp.B.t, summing over every direct path where A[t-1] --> B[t] and indirect paths
+      #'  Total effect of bear on lion through effect on wolves
+      #'  bear[t-1] --> lion[t]
+      #'  bear[t-1] --> wolf[t-1] --> lion[t]
+      total.bear.lion <- beta.bear[2] + beta.bear[3] * beta.wolf[2]
+      
+      #'  Total effect of bear on elk through effect on wolves
+      #'  bear[t-1] --> elk[t]
+      #'  bear[t-1] --> wolf[t-1] --> elk[t]
+      total.bear.elk <- beta.bear[4] + beta.bear[3] * beta.wolf[5]
+      
+      #'  Total effect of bear on wolf through effects on themselves
+      #'  bear[t-1] --> bear[t] --> wolf[t]
+      #'  bear[t-1] --> wolf[t-1] --> wolf[t]
+      #'  bear[t-1] --> wolf[t-1] --> bear[t] --> wolf[t]
+      total.bear.wolf <- beta.bear[1] * beta.bear[3] + beta.bear[3] * beta.wolf[1] + beta.bear[3] * beta.wolf[3] * beta.bear[3]
+      
       
     }")
 
