@@ -98,7 +98,7 @@
   win23_temp <- c(tmin22[[274:365]],tmin23[[1:121]]) # Winter temps from October 1 2022 - May 2023
   win_temp <- list(win20_temp, win21_temp, win22_temp, win23_temp)
   
-  #'  Create summed 1/0 rasters of whether snow depth is > 38cm and temp is < 17.7C
+  #'  Create summed 1/0 rasters of whether snow depth is > 38cm and temp is <= 17.7C
   win_depth_thresh <- function(depth_rast) {
     #'  Reclassify raster values as 0 if snow depth <= 380 mm, 1 if > 38 mm and sum 1's
     win_depth_threshold <- sum(classify(depth_rast, rcl = matrix(c(0,380,0,380,5000,1), byrow = T, nrow = 2)))
@@ -114,7 +114,6 @@
   win_temp_classified <- lapply(win_temp, win_temp_thresh)
   
   #'  Calculate Winter Severity Index based on DelGuidice et al. (2002)
-  #'  Consider changing - large effected by snow depth with minimal temperature influence
   win20_WSI <- win_depth_classified[[1]] + win_temp_classified[[1]]
   win21_WSI <- win_depth_classified[[2]] + win_temp_classified[[2]]
   win22_WSI <- win_depth_classified[[3]] + win_temp_classified[[3]]
@@ -124,6 +123,12 @@
   plot(win20_depth[[1]])
   plot(win20_temp[[1]])
   plot(win20_WSI)
+  
+  #'  Save WSI rasters
+  # writeRaster(win20_WSI, filename = "./Shapefiles/IDFG spatial data 2023 additional/win20_WSI.tif")
+  # writeRaster(win21_WSI, filename = "./Shapefiles/IDFG spatial data 2023 additional/win21_WSI.tif")
+  # writeRaster(win22_WSI, filename = "./Shapefiles/IDFG spatial data 2023 additional/win22_WSI.tif")
+  # writeRaster(win23_WSI, filename = "./Shapefiles/IDFG spatial data 2023 additional/win23_WSI.tif")
   
   #'  Reproject GMUs to match WSI
   gmu_areas_sf_reporj <- st_transform(gmu_areas_sf, crs = crs(win20_WSI))
@@ -499,6 +504,28 @@
   
   #' #'  Save
   #' write.csv(cluster_poly_covs_df, "./Data/SEM_covariates.csv", row.names = F)
+  
+  #'  Save cluster and gmu-level covariates for spatial mapping
+  cluster_poly_covs_sf <-  cluster_poly %>% 
+    left_join(cluster_poly_covs_df, by = c("Cluster_unique", "GMU")) %>%
+    dplyr::select(Cluster_unique, GMU, distForest20:wolfharvest_2023_per100km) %>%
+    dplyr::select(-c(total_area, roaddens, proppub))
+  plot(cluster_poly_covs_sf[3])
+  plot(cluster_poly_covs_sf[8])
+  # write_sf(cluster_poly_covs_sf, "./Shapefiles/IDFG spatial data 2023 additional/cluster_level_covariates.shp")
+  
+  gmu_poly_covs_sf <-  eoe_gmu_wgs84 %>%
+    mutate(GMU = paste0("GMU", NAME)) %>%
+    dplyr::select(GMU) %>%
+    left_join(cluster_poly_covs_df, by = "GMU") %>%
+    dplyr::select(GMU, Elk_per100km_2019:WSI_23_gmu) %>%
+    distinct(.) # takes a second
+  plot(gmu_poly_covs_sf[2])
+  plot(gmu_poly_covs_sf[10])
+  plot(gmu_poly_covs_sf[20])
+  plot(gmu_poly_covs_sf[30])
+  # write_sf(gmu_poly_covs_sf, "./Shapefiles/IDFG spatial data 2023 additional/gmu_level_covariates.shp")
+  
   
   #'  --------------------------------------------------------
   ####  NOTE: These covariates do not need to be time lagged  ####
