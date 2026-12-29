@@ -210,12 +210,12 @@
     return(spp_rn)
   }
   rn_maps_bear <- map_RoyleNichols(rn_bear_all, spp = "black bears")
-  rn_maps_bob <- map_RoyleNichols(rn_bob_all, spp = "bobcats")
+  # rn_maps_bob <- map_RoyleNichols(rn_bob_all, spp = "bobcats")
   rn_maps_coy <- map_RoyleNichols(rn_coy_all, spp = "coyotes")
   rn_maps_lion <- map_RoyleNichols(rn_lion_all, spp = "mountain lions")
   rn_maps_wolf <- map_RoyleNichols(rn_wolf_all, spp = "wolves") 
   rn_maps_elk <- map_RoyleNichols(rn_elk_all, spp = "elk")
-  rn_maps_lago <- map_RoyleNichols(rn_lago_all, spp = "lagomorphs")
+  # rn_maps_lago <- map_RoyleNichols(rn_lago_all, spp = "lagomorphs")
   rn_maps_moose <- map_RoyleNichols(rn_moose_all, spp = "moose")
   rn_maps_wtd <- map_RoyleNichols(rn_wtd_all, spp = "white-tailed deer")
   
