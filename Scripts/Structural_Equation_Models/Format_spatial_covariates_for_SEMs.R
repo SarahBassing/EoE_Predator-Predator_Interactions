@@ -164,6 +164,12 @@
   plot(hdist_20)
   plot(hdist_23)
   
+  #'  Save Percent Disturbed Forest rasters
+  # writeRaster(hdist_20, filename = "./Shapefiles/IDFG spatial data 2023 additional/DistForest_20.tif")
+  # writeRaster(hdist_21, filename = "./Shapefiles/IDFG spatial data 2023 additional/DistForest_21.tif")
+  # writeRaster(hdist_22, filename = "./Shapefiles/IDFG spatial data 2023 additional/DistForest_22.tif")
+  # writeRaster(hdist_23, filename = "./Shapefiles/IDFG spatial data 2023 additional/DistForest_23.tif")
+  
   #'  ----------------
   ####  Road Density  ####
   #'  ----------------
